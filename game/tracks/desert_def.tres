@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://track/track_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://track/track_shortcut.gd" id="9_sc"]
+[ext_resource type="Script" path="res://track/dune.gd" id="2_dune"]
+
+[sub_resource type="Resource" id="Dune_1"]
+script = ExtResource("2_dune")
+s_center = 64.0
+length = 34.0
+height = 2.4
+
+[sub_resource type="Resource" id="Dune_2"]
+script = ExtResource("2_dune")
+s_center = 97.0
+length = 30.0
+height = 2.2
+
+[sub_resource type="Resource" id="Dune_3"]
+script = ExtResource("2_dune")
+s_center = 247.0
+length = 40.0
+height = 2.6
+
+[sub_resource type="Resource" id="Dune_4"]
+script = ExtResource("2_dune")
+s_center = 332.0
+length = 38.0
+height = 2.6
+
+[sub_resource type="Resource" id="Dune_5"]
+script = ExtResource("2_dune")
+s_center = 671.0
+length = 38.0
+height = 2.4
+
+[sub_resource type="Resource" id="Shortcut_1"]
+script = ExtResource("9_sc")
+s_from = 140.0
+s_to = 204.0
+
+[resource]
+script = ExtResource("1_def")
+control_points = PackedVector2Array(-30, -15, -8, -17, 6, -16.8, 13, -14.3, 19, -17.2, 26, -14.8, 34, -2, 32, 10, 24, 18, 8, 19, -6, 17, -18, 15, -20, 9, -10, 6, 2, 9, 14, 7, 18, 1, 12, -4, 0, -3, -12, -6, -24, -3, -33, -7)
+scale = 3.1
+world = "desert"
+seed = 37
+dunes = Array[ExtResource("2_dune")]([SubResource("Dune_1"), SubResource("Dune_2"), SubResource("Dune_3"), SubResource("Dune_4"), SubResource("Dune_5")])
+display_name = "Wüste"
+music = "desert"
+music_final_lap = ""
+shortcuts = Array[ExtResource("9_sc")]([SubResource("Shortcut_1")])

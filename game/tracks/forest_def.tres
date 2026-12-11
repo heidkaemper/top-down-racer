@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://track/track_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://track/track_shortcut.gd" id="9_sc"]
+[ext_resource type="Script" path="res://track/narrow_zone.gd" id="2_nz"]
+
+[sub_resource type="Resource" id="Resource_gate"]
+script = ExtResource("2_nz")
+s_from = 82.0
+s_to = 126.0
+half_width = 2.5
+runoff = 0.4
+
+[sub_resource type="Resource" id="Shortcut_1"]
+script = ExtResource("9_sc")
+s_from = 552.0
+s_to = 642.0
+
+[resource]
+script = ExtResource("1_def")
+control_points = PackedVector2Array(-30, -14, -10, -16, 8, -16, 20, -14, 28, -9, 30, -2, 22, 1, 14, -2, 8, 2, 12, 9, 22, 9.5, 30, 13, 27, 18, 14, 19, 0, 18, -6, 13, -12, 9, -20, 13, -28, 14, -33, 9, -30, 3, -34, -4, -34, -10)
+scale = 3.2
+world = "forest"
+seed = 23
+narrows = Array[ExtResource("2_nz")]([SubResource("Resource_gate")])
+display_name = "Wald"
+music = "forest"
+music_final_lap = ""
+shortcuts = Array[ExtResource("9_sc")]([SubResource("Shortcut_1")])

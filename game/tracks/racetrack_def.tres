@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://track/track_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://track/track_shortcut.gd" id="9_sc"]
+
+[sub_resource type="Resource" id="Shortcut_1"]
+script = ExtResource("9_sc")
+s_from = 396.0
+s_to = 458.0
+
+[resource]
+script = ExtResource("1_def")
+control_points = PackedVector2Array(-32, 12, -20, 17, -6, 15, 2, 8, 8, 2, 18, 4, 28, 12, 34, 4, 32, -10, 22, -17, 8, -14, -2, -8, -12, -16, -26, -16, -34, -4)
+scale = 3.2
+world = "track"
+seed = 11
+shortcuts = Array[ExtResource("9_sc")]([SubResource("Shortcut_1")])

@@ -1,0 +1,18 @@
+# Godot cache
+game/.godot/
+
+# Exports (CI builds the web version)
+build/
+
+# Local notes
+docs/
+
+# AI tooling
+.claude/
+.superpowers/
+.impeccable/
+tools/run_bg.sh
+CLAUDE.md
+AGENTS.md
+
+.DS_Store
