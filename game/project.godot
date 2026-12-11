@@ -13,6 +13,9 @@ config_version=5
 config/name="Voxel Racer"
 run/main_scene="res://scenes/join.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
+boot_splash/bg_color=Color(0.95686275, 0.7882353, 0.627451, 1)
+boot_splash/show_image=false
+config/icon="res://assets/icon.png"
 
 [audio]
 

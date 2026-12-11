@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>$GODOT_PROJECT_NAME</title>
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { background: #f4c9a0; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+
+#status {
+	position: absolute; inset: 0;
+	display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vmin;
+	background: #f4c9a0 repeating-linear-gradient(125deg, rgba(255, 255, 255, .18) 0 58px, transparent 58px 116px);
+	font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif; font-weight: 900; color: #2a1e3a;
+	transition: opacity .3s;
+}
+#status.done { opacity: 0; pointer-events: none; }
+
+.title {
+	background: #ffd23f; border: 6px solid #2a1e3a; border-radius: 22px; box-shadow: 0 9px 0 #2a1e3a;
+	padding: 10px 38px; font-size: clamp(36px, 7vmin, 72px); color: #fff; letter-spacing: 2px; transform: rotate(-3deg);
+	text-shadow: -5px -5px 0 #2a1e3a, 5px -5px 0 #2a1e3a, -5px 5px 0 #2a1e3a, 5px 5px 0 #2a1e3a,
+		0 5px 0 #2a1e3a, 0 -5px 0 #2a1e3a, 5px 0 0 #2a1e3a, -5px 0 0 #2a1e3a;
+}
+.track {
+	position: relative; width: min(560px, 80vw); height: 44px; margin-top: 50px;
+	background: #fff4e6; border: 6px solid #2a1e3a; border-radius: 30px; box-shadow: 0 8px 0 #2a1e3a;
+}
+.fill { position: absolute; left: 5px; top: 5px; bottom: 5px; width: 0; min-width: 34px; background: #ffd23f; border-radius: 20px; transition: width .2s; }
+.car { position: absolute; left: -12px; top: -64px; width: 110px; transition: left .2s; }
+.car:not([src]) { display: none; }
+.track.busy .fill { width: 30% !important; animation: busy 1.2s ease-in-out infinite alternate; }
+.track.busy .car { display: none; }
+@keyframes busy { from { margin-left: 0; } to { margin-left: calc(70% - 10px); } }
+.text {
+	font-size: 26px; color: #fff;
+	text-shadow: -3px -3px 0 #2a1e3a, 3px -3px 0 #2a1e3a, -3px 3px 0 #2a1e3a, 3px 3px 0 #2a1e3a, 0 3px 0 #2a1e3a;
+}
+#status-notice {
+	display: none; max-width: 80vw; padding: 1rem 1.5rem; text-align: center; line-height: 1.4;
+	background: #fff4e6; border: 5px solid #2a1e3a; border-radius: 18px; box-shadow: 0 7px 0 #2a1e3a;
+	font: 600 16px Arial, sans-serif; color: #2a1e3a;
+}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+<noscript>Your browser does not support JavaScript.</noscript>
+
+<div id="status">
+	<div class="title">VOXEL RACER</div>
+	<div class="track" id="track"><div class="fill" id="fill"></div><img class="car" id="car" alt=""></div>
+	<div class="text" id="text">Lädt …</div>
+	<div id="status-notice"></div>
+</div>
+
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const status = document.getElementById('status');
+	const track = document.getElementById('track');
+	const fill = document.getElementById('fill');
+	const car = document.getElementById('car');
+	const text = document.getElementById('text');
+	const notice = document.getElementById('status-notice');
+	const icon = document.getElementById('-gd-engine-icon');
+	if (icon) {
+		car.src = icon.href;
+	}
+
+	function progress(current, total) {
+		if (current > 0 && total > 0) {
+			const f = Math.min(current / total, 1);
+			track.classList.remove('busy');
+			fill.style.width = 'calc(' + (f * 100) + '% - 10px)';
+			car.style.left = 'max(-12px, calc(' + (f * 100) + '% - 55px))';
+			text.textContent = f < 1 ? 'Lädt … ' + Math.round(f * 100) + ' %' : 'Startet …';
+		} else {
+			track.classList.add('busy');
+		}
+	}
+
+	function fail(err) {
+		console.error(err);
+		const msg = err instanceof Error ? err.message : (typeof err === 'string' ? err : 'An unknown error occurred.');
+		notice.textContent = msg;
+		notice.style.display = 'block';
+		track.style.display = 'none';
+		text.textContent = 'Fehler';
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let reg;
+			try {
+				reg = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				reg = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			Promise.race([
+				reg.then((r) => (r != null ? Promise.reject(new Error('Service worker already exists.')) : r))
+					.then(() => engine.installServiceWorker()),
+				new Promise((resolve) => setTimeout(resolve, 2000)),  // getRegistration() can stall
+			]).then(() => window.location.reload())
+				.catch((err) => console.error('Error while registering service worker:', err));
+		} else {
+			fail('The following features required to run this game in the browser are missing:\n' + missing.join('\n'));
+		}
+		return;
+	}
+
+	engine.startGame({ onProgress: progress }).then(() => {
+		status.classList.add('done');
+		setTimeout(() => status.remove(), 400);
+	}, fail);
+}());
+</script>
+</body>
+</html>
