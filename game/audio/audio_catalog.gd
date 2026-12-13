@@ -43,10 +43,11 @@ const MUSIC := {
 	"race_final_lap": MUSIC_DIR + "race_final_lap.ogg",
 	"forest": MUSIC_DIR + "forest.ogg",
 	"desert": MUSIC_DIR + "desert.mp3",
+	"volcano": MUSIC_DIR + "volcano.ogg",
 }
 
 ## per-piece dB correction
-const MUSIC_GAIN := {"forest": -2.0}
+const MUSIC_GAIN := {"forest": -2.0, "volcano": -1.0}
 
 ## full volume up to HEAR_FULL, silent from HEAR_MAX
 const HEAR_FULL := 15.0

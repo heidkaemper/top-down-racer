@@ -36,7 +36,18 @@ static func build(def: TrackDef, include_visuals := true) -> TrackRuntime:
 		_add(rt, terrain)
 		for mi in TerrainBuilder.build_chunks(grid):
 			_add(terrain, mi, rt)
+		var lava_grid := TerrainBuilder.build_lava_grid(def, curve)
+		if lava_grid.count() > 0:
+			var lava := Node3D.new()
+			lava.name = "Lava"
+			_add(rt, lava)
+			var lava_mat := TerrainBuilder.lava_material()
+			for mi in TerrainBuilder.build_chunks(lava_grid, lava_mat):
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_add(lava, mi, rt)
 		_add(rt, TerrainBuilder.ground_plane(def))
+		if def.world == "volcano":
+			_add(rt, PropsBuilder.volcano_smoke(def))
 	return rt
 
 

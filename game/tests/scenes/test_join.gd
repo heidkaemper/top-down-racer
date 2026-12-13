@@ -5,7 +5,7 @@ func test_track_choice_lands_in_the_session() -> void:
 	var old: int = Session.track_index
 	Session.select_track(1)
 	assert_eq(Session.track_path, "res://tracks/forest.tscn")
-	Session.select_track(3)
+	Session.select_track(Session.TRACKS.size())
 	assert_eq(Session.track_index, 0, "wraps around")
 	assert_eq(Session.track_path, "res://tracks/racetrack.tscn")
 	Session.select_track(old)

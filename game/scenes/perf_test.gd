@@ -1,5 +1,5 @@
 extends Node3D
-## Perf test, 8 cars. Args: --phases=4,2,1 --warmup=5 --measure=15 --shots=<dir> --track=racetrack|forest|desert
+## Perf test, 8 cars. Args: --phases=4,2,1 --warmup=5 --measure=15 --shots=<dir> --track=racetrack|forest|desert|volcano
 
 const LANES := [-1.6, -0.8, 0.0, 0.8, 1.6, -1.2, 1.2, 0.4]
 

@@ -41,10 +41,10 @@ func test_cup_results_go_to_the_next_race() -> void:
 	Session.end_cup()
 
 
-func test_after_the_third_race_comes_the_trophy() -> void:
+func test_after_the_last_race_comes_the_trophy() -> void:
 	_cup_with_race_done()
-	Session.next_cup_race()
-	Session.next_cup_race()
+	for k in Cup.TRACKS.size() - 1:
+		Session.next_cup_race()
 	var scene: Node = load("res://scenes/results.tscn").instantiate()
 	add_to_tree(scene)
 	await wait_physics_frames(75)

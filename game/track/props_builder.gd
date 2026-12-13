@@ -29,6 +29,9 @@ static func add_props(grid: VoxelGrid, def: TrackDef, curve: TrackCurve, start_s
 	if def.world == "desert":
 		_add_desert(grid, def, curve, start_s, rng, taken)
 		return
+	if def.world == "volcano":
+		_add_volcano(grid, def, curve, start_s, rng, taken)
+		return
 	if def.world == "track":
 		_grandstand(grid, curve, curve.wrap_s(start_s + 30.0), -1.0, off, taken)
 		_grandstand(grid, curve, curve.wrap_s(start_s + curve.length * 0.5), 1.0, off, taken)
@@ -42,7 +45,7 @@ static func add_props(grid: VoxelGrid, def: TrackDef, curve: TrackCurve, start_s
 
 
 static func _scatter(grid: VoxelGrid, def: TrackDef, curve: TrackCurve, rng: RandomNumberGenerator,
-		taken: Array, count: int, radius: float, shape: Callable, dmin := MIN_DIST, dmax := MAX_DIST) -> void:
+		taken: Array, count: int, radius: float, shape: Callable, dmin := MIN_DIST, dmax := MAX_DIST, lava: LavaMap = null) -> void:
 	var placed := 0
 	var tries := 0
 	while placed < count and tries < count * 30:
@@ -52,6 +55,8 @@ static func _scatter(grid: VoxelGrid, def: TrackDef, curve: TrackCurve, rng: Ran
 		var lat := side * rng.randf_range(dmin + radius, dmax - radius)
 		var p := curve.offset_point(s, lat)
 		if curve.nearest(p, dmax + 2.0)["distance"] < dmin + radius:
+			continue
+		if lava and _near_lava(lava, p, radius + 0.6):
 			continue
 		var ok := true
 		for t in taken:
@@ -195,6 +200,167 @@ static func _pole(grid: VoxelGrid, c: Vector3, _r: float) -> void:
 			if Vector2(p.x - c.x, p.z - c.z).length() < 0.42:
 				return Color("#f2f2f2") if int((p.y - c.y) / 0.35) % 3 == 1 else Color("#e8412c")
 			return null)
+
+
+# ------------------------------------------------------------------ volcano
+
+const BASALT := Color("#30313a")
+const BASALT_TOP := Color("#52546a")
+const DEAD_WOOD := Color("#2a2424")
+const EMBER := Color("#ff7a1a")
+## volcano cone, outside the band
+const CONE_RADIUS := 16.0
+const CONE_HEIGHT := 13.0
+
+
+static func _add_volcano(grid: VoxelGrid, def: TrackDef, curve: TrackCurve, start_s: float,
+		rng: RandomNumberGenerator, taken: Array) -> void:
+	_start_arch(grid, def, curve, start_s, taken, Color("#2b2629"), Color("#d2361f"))
+	var lava := LavaMap.new(def, curve)
+	if lava.lake != Vector3.INF:
+		taken.append([Vector2(lava.lake.x, lava.lake.z), LavaMap.LAKE_RADIUS + 2.0])
+	_volcano_cone(grid, volcano_spot(def))
+	var area := curve.length * 2.0 * (MAX_DIST - MIN_DIST)
+	_scatter(grid, def, curve, rng, taken, int(area / 260.0), 1.3, _basalt_columns, MIN_DIST, MAX_DIST, lava)
+	_scatter(grid, def, curve, rng, taken, int(area / 420.0), 1.2, _dead_tree, MIN_DIST, MAX_DIST, lava)
+	_scatter(grid, def, curve, rng, taken, int(area / 600.0), 1.4, _lava_rock, MIN_DIST, MAX_DIST, lava)
+	_scatter(grid, def, curve, rng, taken, 14, 0.9, _vent, 11.0, 24.0, lava)
+
+
+## north of the track, beyond the band
+static func volcano_spot(def: TrackDef) -> Vector3:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in def.world_points():
+		lo = lo.min(Vector2(p.x, p.z))
+		hi = hi.max(Vector2(p.x, p.z))
+	return Vector3((lo.x + hi.x) * 0.5 + 25.0, 0.0, lo.y - TerrainBuilder.BAND - CONE_RADIUS + 4.0)
+
+
+static func volcano_smoke(def: TrackDef) -> Node3D:
+	var ps := CPUParticles3D.new()
+	ps.name = "Smoke"
+	ps.position = volcano_spot(def) + Vector3(0, CONE_HEIGHT + 0.5, 0)
+	ps.amount = 18
+	ps.lifetime = 7.0
+	ps.preprocess = 7.0
+	ps.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	ps.emission_sphere_radius = 1.5
+	ps.direction = Vector3(0.3, 1, 0)
+	ps.spread = 12.0
+	ps.gravity = Vector3(0.4, 0.6, 0)
+	ps.initial_velocity_min = 1.2
+	ps.initial_velocity_max = 2.0
+	ps.scale_amount_min = 2.5
+	ps.scale_amount_max = 4.0
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.5))
+	grow.add_point(Vector2(1, 1.6))
+	ps.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.25, 0.22, 0.24, 0.75))
+	fade.set_color(1, Color(0.35, 0.3, 0.32, 0.0))
+	ps.color_ramp = fade
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mesh.material = mat
+	ps.mesh = mesh
+	return ps
+
+
+static func _near_lava(lava: LavaMap, p: Vector3, r: float) -> bool:
+	if lava.is_lava(p):
+		return true
+	for k in 6:
+		var a := k * TAU / 6.0
+		if lava.is_lava(p + Vector3(cos(a), 0, sin(a)) * r):
+			return true
+	return false
+
+
+## hollow shell with glowing crater rim
+static func _volcano_cone(grid: VoxelGrid, c: Vector3) -> void:
+	var v := grid.voxel_size * 3.0
+	var shell := v * 1.5
+	grid.fill_shape(c - Vector3(CONE_RADIUS, 0, CONE_RADIUS), c + Vector3(CONE_RADIUS, CONE_HEIGHT, CONE_RADIUS),
+		func(p: Vector3) -> Variant:
+			var d := Vector2(p.x - c.x, p.z - c.z).length()
+			var y := p.y - c.y
+			var crater := CONE_RADIUS * 0.22
+			var outer := CONE_RADIUS * (1.0 - y / CONE_HEIGHT) + (_n(p.x * 0.3, p.y * 0.3, p.z * 0.3) - 0.5) * 2.0
+			if d > outer or d < outer - shell * 2.0 and y > 0.5:
+				if d < crater + 0.4 and y > CONE_HEIGHT * 0.72 and d >= crater - 0.6:
+					return EMBER
+				return null
+			if d < crater and y > CONE_HEIGHT * 0.75:
+				return null
+			if y > CONE_HEIGHT * 0.7 and _n(p.x, p.y, p.z) > 0.72:
+				return EMBER
+			return BASALT_TOP if _n(p.x * 0.5, p.y * 2.0, p.z * 0.5) > 0.55 else BASALT)
+
+
+static func _basalt_columns(grid: VoxelGrid, c: Vector3, r: float) -> void:
+	for k in 4 + int(r * 3.0):
+		var a := k * 2.4
+		var off := Vector3(cos(a), 0, sin(a)) * (0.2 + k * 0.28)
+		var h := 1.0 + _n(c.x + k, 0.0, c.z) * 2.6
+		var col := c + off
+		grid.fill_shape(col - Vector3(0.4, 0, 0.4), col + Vector3(0.4, h, 0.4),
+			func(p: Vector3) -> Variant:
+				if Vector2(p.x - col.x, p.z - col.z).length() > 0.36:
+					return null
+				return BASALT_TOP if p.y > col.y + h - 0.35 else BASALT)
+
+
+static func _dead_tree(grid: VoxelGrid, c: Vector3, r: float) -> void:
+	var h := 2.4 + r * 1.6
+	_stick(grid, c, c + Vector3(0, h, 0), 0.3)
+	for k in 3:
+		var a := r * 6.0 + k * 2.1
+		var from := c + Vector3(0, h * (0.5 + k * 0.17), 0)
+		_stick(grid, from, from + Vector3(cos(a) * 1.1, 0.8, sin(a) * 1.1), 0.2)
+
+
+static func _stick(grid: VoxelGrid, a: Vector3, b: Vector3, radius: float) -> void:
+	var steps := int(a.distance_to(b) / (grid.voxel_size * 0.5)) + 1
+	for k in steps + 1:
+		var p := a.lerp(b, float(k) / steps)
+		grid.set_voxel(grid.cell_of(p), DEAD_WOOD)
+		if radius > 0.25:
+			for o in [Vector3(radius, 0, 0), Vector3(0, 0, radius)]:
+				grid.set_voxel(grid.cell_of(p + o), DEAD_WOOD)
+
+
+static func _lava_rock(grid: VoxelGrid, c: Vector3, r: float) -> void:
+	var s := 0.7 + r * 1.0
+	grid.fill_shape(c - Vector3(1.6 * s, 0.2, 1.6 * s), c + Vector3(1.6 * s, 1.6 * s, 1.6 * s),
+		func(p: Vector3) -> Variant:
+			var d := Vector3((p.x - c.x) / 1.3, (p.y - c.y) * 1.1, p.z - c.z).length() + (_n(p.x * 2.0 + 4.0, p.y * 2.0, p.z * 2.0) - 0.5) * 0.5
+			if d < s:
+				if _n(p.x * 3.0, p.y * 3.0, p.z * 3.0) > 0.78:
+					return EMBER
+				return BASALT_TOP if p.y > c.y + 0.7 * s else BASALT
+			return null)
+
+
+## small mound with a glowing hole
+static func _vent(grid: VoxelGrid, c: Vector3, _r: float) -> void:
+	grid.fill_shape(c - Vector3(0.9, 0, 0.9), c + Vector3(0.9, 0.7, 0.9),
+		func(p: Vector3) -> Variant:
+			var d := Vector2(p.x - c.x, p.z - c.z).length()
+			var y := p.y - c.y
+			if d > 0.85 - y:
+				return null
+			if d < 0.25:
+				return EMBER if y < 0.4 else null
+			return BASALT_TOP)
 
 
 # ------------------------------------------------------------------ forest

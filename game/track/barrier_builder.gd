@@ -109,6 +109,11 @@ static func add_visuals(grid: VoxelGrid, def: TrackDef, curve: TrackCurve) -> vo
 	if def.world == "desert":
 		_add_wall(grid, def, curve)
 		return
+	if def.world == "volcano":
+		_add_wall(grid, def, curve, [Color("#5c5560"), Color("#4f4953"), Color("#69626d")], true)
+		for b in def.bridges:
+			_add_bridge(grid, def, curve, b)
+		return
 	var k := 0
 	for line in barrier_points(def, curve):
 		var acc := 0.0
@@ -150,8 +155,8 @@ static func _add_logs(grid: VoxelGrid, def: TrackDef, curve: TrackCurve) -> void
 
 
 ## desert: low sandstone wall, ~2-unit blocks
-static func _add_wall(grid: VoxelGrid, def: TrackDef, curve: TrackCurve) -> void:
-	var cols := [Color("#d9a066"), Color("#c98a5a"), Color("#e3b07a")]
+static func _add_wall(grid: VoxelGrid, def: TrackDef, curve: TrackCurve,
+		cols := [Color("#d9a066"), Color("#c98a5a"), Color("#e3b07a")], skip_bridges := false) -> void:
 	var k := 0
 	for line in barrier_points(def, curve):
 		var i := 0
@@ -159,7 +164,11 @@ static func _add_wall(grid: VoxelGrid, def: TrackDef, curve: TrackCurve) -> void
 			var j := mini(i + 2, line.size() - 1)
 			var a := line[i]
 			var b := line[j]
-			var h := def.height_at(curve.nearest((a + b) * 0.5, 20.0)["s"])
+			var ms: float = curve.nearest((a + b) * 0.5, 20.0)["s"]
+			if skip_bridges and _bridge_at(def, ms, 1.0) != null:
+				i = j
+				continue
+			var h := def.height_at(ms)
 			var col: Color = cols[k % cols.size()]
 			var dir := (b - a).normalized()
 			var lo := a.min(b) - Vector3(0.6, 0, 0.6)
@@ -176,3 +185,46 @@ static func _add_wall(grid: VoxelGrid, def: TrackDef, curve: TrackCurve) -> void
 					return col.darkened(0.12) if p.y > h + 0.6 else col)
 			k += 1
 			i = j
+
+
+static func _bridge_at(def: TrackDef, s: float, margin := 0.0) -> Bridge:
+	for b in def.bridges:
+		if s >= b.s_from - margin and s <= b.s_to + margin:
+			return b
+	return null
+
+
+const DECK := Color("#7a6e6a")
+const DECK_DARK := Color("#5d5452")
+const PARAPET := Color("#8a7f7a")
+const PARAPET_TOP := Color("#d2361f")
+
+
+## arched stone deck under the road plus railing posts on the barrier line
+static func _add_bridge(grid: VoxelGrid, def: TrackDef, curve: TrackCurve, b: Bridge) -> void:
+	var v := grid.voxel_size
+	var half := (b.s_to - b.s_from) * 0.5 + 1.0
+	var s := b.s_from - 1.0
+	while s <= b.s_to + 1.0:
+		var h := def.height_at(s)
+		var off := def.barrier_offset_at(s) + 0.5
+		var c := curve.point_at(s)
+		var r := curve.right_at(s)
+		var u := absf(s - b.mid()) / half
+		var bottom := maxf(LavaMap.LEVEL + v, h - 0.6 - 2.0 * u * u * u)
+		var lat := -off
+		while lat <= off:
+			var p := c + r * lat
+			var edge := absf(lat) > off - 0.6
+			var y := bottom
+			while y < h - v:  # top cell stays below the road
+				grid.set_voxel(grid.cell_of(Vector3(p.x, y, p.z)), DECK_DARK if y < h - 0.4 else DECK)
+				y += v
+			if edge:
+				var top := h + 0.9
+				y = h - 0.05
+				while y < top:
+					grid.set_voxel(grid.cell_of(Vector3(p.x, y, p.z)), PARAPET_TOP if y > top - v else PARAPET)
+					y += v
+			lat += v * 0.5
+		s += v * 0.5

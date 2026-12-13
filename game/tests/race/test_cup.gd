@@ -24,7 +24,7 @@ func test_a_race_is_only_counted_once() -> void:
 	assert_eq(cup.total(0), 15, "the same race does not count twice")
 
 
-func test_three_races_in_fixed_order() -> void:
+func test_four_races_in_fixed_order() -> void:
 	var cup := Cup.new()
 	assert_eq(cup.track_index(), 0)
 	assert_true(not cup.is_last_race())
@@ -32,6 +32,10 @@ func test_three_races_in_fixed_order() -> void:
 	assert_eq(cup.track_index(), 1)
 	cup.advance()
 	assert_eq(cup.track_index(), 2)
+	assert_true(not cup.is_last_race())
+	cup.advance()
+	assert_eq(cup.track_index(), 3)
+	assert_eq(Session.TRACKS[3]["name"], "Vulkan")
 	assert_true(cup.is_last_race())
 
 

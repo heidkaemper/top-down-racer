@@ -74,7 +74,10 @@ func listener_distance(pos: Vector3) -> float:
 
 
 ## same piece with another pitch only changes the tempo
+## unknown piece: race music
 func play_music(track: String, pitch := 1.0) -> void:
+	if not _streams.has("music_" + track):
+		track = "race"
 	if track == _music_name:
 		if not is_equal_approx(pitch, _music_pitch) and _music_current:
 			_music_pitch = pitch

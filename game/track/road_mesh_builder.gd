@@ -17,6 +17,9 @@ const DESERT_CURB_A := Color("#ff8a1f")
 const DESERT_CURB_B := Color("#fff4e0")
 const DESERT_EDGE_LINE := Color("#d8c9a6")
 const DESERT_CENTRE := Color("#ffd23f")
+const VOLCANO_ROAD := Color("#55535c")
+const VOLCANO_LINE := Color("#b8aca6")
+const VOLCANO_EDGE := Color("#3e3b42")
 ## curbs: separate blocks bent along the curve
 const BLOCK_LEN := 0.6
 const BLOCK_GAP := 0.05
@@ -32,23 +35,25 @@ static func build(def: TrackDef, curve: TrackCurve, start_s: float) -> Array[Mes
 
 	var forest := def.world == "forest"
 	var desert := def.world == "desert"
+	var volcano := def.world == "volcano"
 	var road := _Strip.new(curve, def.height_at)
-	var road_col := FOREST_ROAD if forest else (DESERT_ROAD if desert else ROAD)
+	var road_col := FOREST_ROAD if forest else (DESERT_ROAD if desert else (VOLCANO_ROAD if volcano else ROAD))
 	road.add(func(s: float) -> float: return -w.call(s), w, 0.02, func(s: float) -> Variant:
 		return road_col * (1.0 + noise.get_noise_1d(s) * (0.1 if forest else 0.06)), 0.0, curve.length, STEP)
 	out.append(road.instance("Asphalt", _asphalt_material()))
 
-	if forest:
-		# flat edge strip instead of curbs, no white lines
+	if forest or volcano:
+		# flat edge strip instead of curbs
 		var edge := _Strip.new(curve, def.height_at)
 		var cw := def.curb_width
-		var edge_col := func(s: float) -> Variant: return FOREST_EDGE * (1.0 + noise.get_noise_1d(s * 2.0 + 99.0) * 0.08)
+		var edge_base := FOREST_EDGE if forest else VOLCANO_EDGE
+		var edge_col := func(s: float) -> Variant: return edge_base * (1.0 + noise.get_noise_1d(s * 2.0 + 99.0) * 0.08)
 		edge.add(w, func(s: float) -> float: return w.call(s) + cw, 0.03, edge_col, 0.0, curve.length, STEP)
 		edge.add(func(s: float) -> float: return -w.call(s) - cw, func(s: float) -> float: return -w.call(s), 0.03, edge_col, 0.0, curve.length, STEP)
 		out.append(edge.instance("EdgeStrips", _flat_material()))
 
 	var lines := _Strip.new(curve, def.height_at)
-	var line_col := DESERT_EDGE_LINE if desert else LINE
+	var line_col := DESERT_EDGE_LINE if desert else (VOLCANO_LINE if volcano else LINE)
 	lines.add(func(s: float) -> float: return w.call(s) - 0.42, func(s: float) -> float: return w.call(s) - 0.22, 0.03, func(_s: float) -> Variant: return line_col, 0.0, curve.length, STEP)
 	lines.add(func(s: float) -> float: return -w.call(s) + 0.22, func(s: float) -> float: return -w.call(s) + 0.42, 0.03, func(_s: float) -> Variant: return line_col, 0.0, curve.length, STEP)
 	if desert:
@@ -56,7 +61,7 @@ static func build(def: TrackDef, curve: TrackCurve, start_s: float) -> Array[Mes
 	if not forest:
 		out.append(lines.instance("EdgeLines", _flat_material()))
 
-	if not forest:
+	if not forest and not volcano:
 		var curbs := _Strip.new(curve, def.height_at)
 		var cw := def.curb_width
 		var ca := DESERT_CURB_A if desert else CURB_A

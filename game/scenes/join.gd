@@ -284,7 +284,7 @@ func _add_row(i: int, key: String, content: Control) -> void:
 	_rows_box.add_child(row)
 
 
-## cup: all three in order
+## cup: all in order
 func _track_cards(cup: bool) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 34)

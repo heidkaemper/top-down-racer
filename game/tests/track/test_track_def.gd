@@ -37,3 +37,25 @@ func test_desert_dunes_rise_and_fall() -> void:
 	assert_almost(d.height_at(dune.s_center - dune.length), 0.0, 0.0001, "flat before")
 	assert_true(d.slope_at(dune.s_center - dune.length * 0.25) > 0.02, "uphill before the crest")
 	assert_true(d.slope_at(dune.s_center + dune.length * 0.25) < -0.02, "downhill after the crest")
+
+
+func test_volcano_bridges_are_raised_and_narrow() -> void:
+	var d: TrackDef = load("res://tracks/volcano_def.tres")
+	assert_true(d.bridges.size() >= 2 and d.bridges.size() <= 3, "2-3 bridges")
+	for b in d.bridges:
+		assert_true(d.height_at(b.mid()) >= Bridge.CLEARANCE, "deck high above the lava at %f" % b.mid())
+		for s in range(int(b.s_from), int(b.s_to) + 1):
+			assert_true(d.half_width_at(s) < d.half_width, "narrow on the bridge at %d" % s)
+		assert_true(b.s_to - b.s_from >= b.river_width + 4.0, "deck longer than the river")
+
+
+func test_volcano_barrier_never_on_the_road() -> void:
+	var d: TrackDef = load("res://tracks/volcano_def.tres")
+	for s in range(0, 760):
+		assert_true(d.barrier_offset_at(s) >= d.half_width_at(s) + d.curb_width + 0.3, "s=%d" % s)
+
+
+func test_volcano_run_off_is_ash() -> void:
+	var d: TrackDef = load("res://tracks/volcano_def.tres")
+	var sm := SurfaceMap.new(d, TrackCurve.from_def(d))
+	assert_eq(sm.run_off(), SurfaceMap.Surface.ASH)

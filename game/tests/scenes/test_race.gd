@@ -188,7 +188,7 @@ func test_reset_spot_avoids_other_cars() -> void:
 
 
 func test_each_world_gets_its_obstacle() -> void:
-	for name in ["forest", "desert", "racetrack"]:
+	for name in ["forest", "desert", "racetrack", "volcano"]:
 		var scene: Node = load("res://scenes/race.tscn").instantiate()
 		var r := JoinRoster.new()
 		r.join(DeviceRef.keyboard())
@@ -200,6 +200,7 @@ func test_each_world_gets_its_obstacle() -> void:
 		assert_eq(obs.crossings().size(), 2 if name == "forest" else 0, "%s crossings" % name)
 		assert_eq(obs.tumbleweeds() != null, name == "desert", "%s tumbleweeds" % name)
 		assert_eq(obs.cones().size(), 16 if name == "racetrack" else 0, "%s cones" % name)
+		assert_eq(obs.lava_rocks() != null, name == "volcano", "%s lava rocks" % name)
 		scene.queue_free()
 		await wait_physics_frames(2)
 

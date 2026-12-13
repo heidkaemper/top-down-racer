@@ -11,6 +11,7 @@ const COLORS := {
 	"track": [Color("#6cc24a"), Color("#5cb43e")],
 	"forest": [Color("#4f9e3a"), Color("#3f8a30")],
 	"desert": [Color("#e9b465"), Color("#dca657")],
+	"volcano": [Color("#45454f"), Color("#393943")],
 }
 
 
@@ -22,13 +23,15 @@ const POND_RADIUS := 4.5
 const DESERT_EDGE := Color("#c9874d")
 const DESERT_WATER := Color("#2fc4e8")
 const DESERT_SHORE := Color("#d9b56a")
+const VOLCANO_ASH := Color("#66626a")
+const LAVA := [Color("#d93000"), Color("#f05200"), Color("#ff7a10")]
 ## hills fade out over this distance next to a lane
 const LANE_BLEND := 2.5
 
 
 ## infield spot farthest from the track; Vector3.INF if none
-static func pond_spot(def: TrackDef, curve: TrackCurve, avoid := Vector3.INF, avoid_r := 0.0) -> Vector3:
-	if def.world != "forest" and def.world != "desert":
+static func pond_spot(def: TrackDef, curve: TrackCurve, avoid := Vector3.INF, avoid_r := 0.0, radius := POND_RADIUS) -> Vector3:
+	if def.world == "track":
 		return Vector3.INF
 	var poly := PackedVector2Array()
 	for p in def.world_points():
@@ -47,13 +50,13 @@ static func pond_spot(def: TrackDef, curve: TrackCurve, avoid := Vector3.INF, av
 			var free := avoid == Vector3.INF or Vector2(x - avoid.x, z - avoid.z).length() > avoid_r
 			if free and Geometry2D.is_point_in_polygon(Vector2(x, z), poly):
 				var d: float = curve.nearest(Vector3(x, 0, z), BAND)["distance"]
-				var limit := BAND - POND_RADIUS - 2.0
+				var limit := BAND - radius - 2.0
 				if d <= limit and d > best_d:
 					best_d = d
 					best = Vector3(x, 0, z)
 			z += 2.0
 		x += 2.0
-	return best if best_d >= def.barrier_offset() + POND_RADIUS + 4.0 else Vector3.INF
+	return best if best_d >= def.barrier_offset() + radius + 4.0 else Vector3.INF
 
 
 ## d: distance from centre line; g: 0..1 noise
@@ -64,6 +67,8 @@ static func height(def: TrackDef, d: float, g: float) -> float:
 		return minf(1.3, (d - FLAT_UNTIL) * 0.25) * (0.5 + g)
 	if def.world == "desert":
 		return minf(1.4, (d - FLAT_UNTIL) * 0.25) * (0.5 + g)
+	if def.world == "volcano":
+		return minf(2.6, (d - FLAT_UNTIL) * 0.3) * (0.5 + g)
 	return minf(0.66, (d - FLAT_UNTIL) * 0.2)
 
 
@@ -89,21 +94,19 @@ static func build_grid(def: TrackDef, curve: TrackCurve) -> VoxelGrid:
 	var grid := VoxelGrid.new(VOXEL)
 	var forest := def.world == "forest"
 	var desert := def.world == "desert"
-	var pond := pond_spot(def, curve)
+	var volcano := def.world == "volcano"
+	var pond := pond_spot(def, curve) if forest or desert else Vector3.INF
+	var lava := LavaMap.new(def, curve) if volcano else null
 	var lanes := ShortcutLane.of(def, curve)
 	var noise := ground_noise(def)
 	var cols: Array = COLORS[def.world]
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for p in def.world_points():
-		lo = lo.min(Vector2(p.x, p.z))
-		hi = hi.max(Vector2(p.x, p.z))
-	lo -= Vector2(BAND + 4, BAND + 4)
-	hi += Vector2(BAND + 4, BAND + 4)
-	for ix in range(floori(lo.x / VOXEL), ceili(hi.x / VOXEL)):
-		for iz in range(floori(lo.y / VOXEL), ceili(hi.y / VOXEL)):
+	var r := _bounds(def)
+	for ix in range(floori(r.position.x / VOXEL), ceili(r.end.x / VOXEL)):
+		for iz in range(floori(r.position.y / VOXEL), ceili(r.end.y / VOXEL)):
 			var x := (ix + 0.5) * VOXEL
 			var z := (iz + 0.5) * VOXEL
+			if lava and lava.is_lava(Vector3(x, 0, z)):
+				continue  # open to the lava grid
 			var n: Dictionary = curve.nearest(Vector3(x, 0, z), BAND)
 			var d: float = n["distance"]
 			if d > BAND:
@@ -122,6 +125,11 @@ static func build_grid(def: TrackDef, curve: TrackCurve) -> VoxelGrid:
 				var edge := d - hw - def.curb_width
 				if edge < 1.0:
 					col = DESERT_EDGE.lerp(cols[0], clampf(edge / 1.0, 0.0, 1.0))
+			elif volcano:
+				col = cols[0] if g > 0.5 else cols[1]
+				var edge := d - hw - def.curb_width
+				if edge < 1.5:
+					col = VOLCANO_ASH.lerp(cols[0], clampf(edge / 1.5, 0.0, 1.0))
 			elif forest:
 				col = cols[0] if g > 0.5 else cols[1]
 				if hash(Vector2i(ix, iz)) % 1000 < 15:
@@ -156,10 +164,47 @@ static func build_grid(def: TrackDef, curve: TrackCurve) -> VoxelGrid:
 	return grid
 
 
-static func build_chunks(grid: VoxelGrid) -> Array[MeshInstance3D]:
+## lava cells one voxel deep at LavaMap.LEVEL; empty outside the volcano
+static func build_lava_grid(def: TrackDef, curve: TrackCurve) -> VoxelGrid:
+	var grid := VoxelGrid.new(VOXEL)
+	if def.world != "volcano":
+		return grid
+	var lava := LavaMap.new(def, curve)
+	var noise := ground_noise(def)
+	var r := _bounds(def)
+	var top := roundi(LavaMap.LEVEL / VOXEL) - 1
+	for ix in range(floori(r.position.x / VOXEL), ceili(r.end.x / VOXEL)):
+		for iz in range(floori(r.position.y / VOXEL), ceili(r.end.y / VOXEL)):
+			var x := (ix + 0.5) * VOXEL
+			var z := (iz + 0.5) * VOXEL
+			if lava.is_lava(Vector3(x, 0, z)):
+				var g := noise.get_noise_2d(x * 2.0, z * 2.0) * 0.5 + 0.5
+				grid.set_voxel(Vector3i(ix, top, iz), LAVA[clampi(int(g * LAVA.size()), 0, LAVA.size() - 1)])
+	return grid
+
+
+static func lava_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://track/lava.gdshader")
+	return m
+
+
+static func _bounds(def: TrackDef) -> Rect2:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in def.world_points():
+		lo = lo.min(Vector2(p.x, p.z))
+		hi = hi.max(Vector2(p.x, p.z))
+	lo -= Vector2(BAND + 4, BAND + 4)
+	hi += Vector2(BAND + 4, BAND + 4)
+	return Rect2(lo, hi - lo)
+
+
+static func build_chunks(grid: VoxelGrid, mat: Material = null) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	var buckets := grid.bucket_by_chunk(int(round(CHUNK / grid.voxel_size)))
-	var mat := VoxelMaterial.get_shared(grid.voxel_size, true)
+	if mat == null:
+		mat = VoxelMaterial.get_shared(grid.voxel_size, true)
 	for key: Vector2i in buckets:
 		var mesh := VoxelMesher.build_keys(grid, buckets[key])
 		if mesh.get_surface_count() == 0:

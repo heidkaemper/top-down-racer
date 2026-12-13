@@ -28,7 +28,7 @@ func _dist(c: TrackCurve, a: float, b: float) -> float:
 
 
 func test_free_zones() -> void:
-	for name in ["racetrack", "forest", "desert"]:
+	for name in ["racetrack", "forest", "desert", "volcano"]:
 		var t := _track(name)
 		var c := t.curve()
 		assert_true(not ObstacleSpots.is_free(t.def, c, t.start_s, t.start_s), "%s: start line" % name)
@@ -38,6 +38,8 @@ func test_free_zones() -> void:
 	assert_true(not ObstacleSpots.is_free(forest.def, forest.curve(), 100.0, forest.start_s), "forest narrow")
 	var desert := _track("desert")
 	assert_true(not ObstacleSpots.is_free(desert.def, desert.curve(), 150.0, desert.start_s), "desert shortcut start")
+	var v := _track("volcano")
+	assert_true(not ObstacleSpots.is_free(v.def, v.curve(), v.def.bridges[0].mid(), v.start_s), "volcano bridge")
 	var rt := _track("racetrack")
 	assert_true(ObstacleSpots.is_free(rt.def, rt.curve(), rt.curve().wrap_s(rt.start_s + 41.0), rt.start_s), "free after 40")
 

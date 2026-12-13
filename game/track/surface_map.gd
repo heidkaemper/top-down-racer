@@ -2,7 +2,7 @@ class_name SurfaceMap
 extends RefCounted
 
 ## GRAVEL: shortcut lanes, slower than run-off
-enum Surface { ASPHALT, CURB, GRASS, DIRT, SAND, GRAVEL }
+enum Surface { ASPHALT, CURB, GRASS, DIRT, SAND, GRAVEL, ASH }
 
 var def: TrackDef
 var curve: TrackCurve
@@ -35,4 +35,6 @@ func run_off() -> Surface:
 			return Surface.DIRT
 		"desert":
 			return Surface.SAND
+		"volcano":
+			return Surface.ASH
 	return Surface.GRASS

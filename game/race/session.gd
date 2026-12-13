@@ -15,6 +15,7 @@ const TRACKS := [
 	{"name": "Rennstrecke", "path": "res://tracks/racetrack.tscn"},
 	{"name": "Wald", "path": "res://tracks/forest.tscn"},
 	{"name": "Wüste", "path": "res://tracks/desert.tscn"},
+	{"name": "Vulkan", "path": "res://tracks/volcano.tscn"},
 ]
 
 var track_index := 0

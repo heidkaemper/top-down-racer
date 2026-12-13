@@ -111,3 +111,23 @@ static func _beside_lane(p: Vector3, lanes: Array[ShortcutLane]) -> bool:
 		if lane.distance(p) <= lane.half_width + BarrierBuilder.LANE_MARGIN + 0.1:
 			return true
 	return false
+
+
+func test_volcano_bakes_with_lava_and_starts_on_the_road() -> void:
+	var rt: TrackRuntime = load("res://tracks/volcano.tscn").instantiate()
+	add_to_tree(rt)
+	assert_eq(rt.def.world, "volcano")
+	assert_true(rt.get_node("Lava").get_child_count() > 0, "lava mesh baked")
+	for t: Transform3D in rt.start_slots:
+		assert_eq(rt.surfaces().surface_at(t.origin), SurfaceMap.Surface.ASPHALT)
+
+
+func test_no_stale_baked_meshes() -> void:
+	for name in ["racetrack", "forest", "desert", "volcano"]:
+		var scene := FileAccess.get_file_as_string("res://tracks/%s.tscn" % name)
+		var dir := "res://tracks/generated/%s" % name
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".res"):
+				assert_true(scene.contains("%s/%s" % [dir, f]), "%s: unused %s" % [name, f])
+				if failures.size() > 0:
+					return

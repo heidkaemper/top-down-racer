@@ -1,7 +1,7 @@
 extends SceneTree
 ## Usage: godot --headless --path game -s res://tools/build_tracks.gd [-- --track=racetrack]
 
-const TRACKS := ["racetrack", "forest", "desert"]
+const TRACKS := ["racetrack", "forest", "desert", "volcano"]
 
 
 func _initialize() -> void:
@@ -22,6 +22,9 @@ func _bake(track_name: String) -> void:
 	var rt := TrackBuilder.build(def, true)
 	var dir := "res://tracks/generated/%s" % track_name
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	for f in DirAccess.get_files_at(dir):  # old bakes
+		if f.ends_with(".res"):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path("%s/%s" % [dir, f]))
 	# separate binary resources keep the scene file small
 	var i := 0
 	var voxels := 0

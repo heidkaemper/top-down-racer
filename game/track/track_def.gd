@@ -4,7 +4,7 @@ extends Resource
 
 @export var control_points: PackedVector2Array
 @export var scale := 1.0
-@export_enum("track", "forest", "desert") var world := "track"
+@export_enum("track", "forest", "desert", "volcano") var world := "track"
 @export var seed := 11
 @export var half_width := 3.7
 @export var curb_width := 0.85
@@ -15,6 +15,8 @@ extends Resource
 @export var narrows: Array[NarrowZone] = []
 ## empty = flat
 @export var dunes: Array[Dune] = []
+## lava rivers under the road
+@export var bridges: Array[Bridge] = []
 ## turbo shortcuts: gravel lanes
 @export var shortcuts: Array[TrackShortcut] = []
 @export var display_name := "Rennstrecke"

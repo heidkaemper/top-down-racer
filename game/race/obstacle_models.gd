@@ -87,6 +87,33 @@ static func _build_tumbleweed() -> Node3D:
 	return root
 
 
+const ROCK_RADIUS := 0.6
+const ROCK := Color("#3a3438")
+const ROCK_GLOW := Color("#ff6a10")
+
+
+static func lava_rock() -> Node3D:
+	return ModelCache.get_or_build("lava_rock", func() -> Node3D: return _build_lava_rock())
+
+
+## lumpy basalt ball with glowing cracks; "Spin" pivot at the centre
+static func _build_lava_rock() -> Node3D:
+	var r := ROCK_RADIUS
+	var g := VoxelGrid.new(VOXEL)
+	g.fill_shape(Vector3(-r, -r, -r), Vector3(r, r, r), func(p: Vector3) -> Variant:
+		var d := p.length() + (_hash(p * 0.9) - 0.5) * 0.15
+		if d > r:
+			return null
+		return ROCK_GLOW if _hash(p * 2.1) > 0.8 else (ROCK.lightened(0.12) if p.y > r * 0.4 else ROCK))
+	var root := Node3D.new()
+	var spin := Node3D.new()
+	spin.name = "Spin"
+	spin.position.y = r
+	root.add_child(spin)
+	spin.add_child(_mesh(g, VOXEL))
+	return root
+
+
 static func cone() -> Node3D:
 	return ModelCache.get_or_build("cone", func() -> Node3D: return _build_cone())
 

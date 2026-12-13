@@ -1,6 +1,6 @@
 class_name Race
 extends Node3D
-## Race, 8 cars. Args: --players=N --autodrive --bots=leicht|mittel|schwer --speed=gemuetlich|normal|schnell --paused --track=racetrack|forest|desert
+## Race, 8 cars. Args: --players=N --autodrive --bots=leicht|mittel|schwer --speed=gemuetlich|normal|schnell --paused --track=racetrack|forest|desert|volcano
 
 const CAR_COUNT := 12
 const ROCKET_DAMAGE := 30.0
@@ -411,7 +411,9 @@ func _setup_obstacles(seed: int) -> void:
 		if kind == Obstacles.Kind.BOAR:
 			Audio.play_at("ram_light", pos, -2.0, 2.2)
 		elif kind == Obstacles.Kind.TUMBLEWEED:
-			Audio.play_at("paint_hit", pos, -8.0, 1.6))
+			Audio.play_at("paint_hit", pos, -8.0, 1.6)
+		elif kind == Obstacles.Kind.LAVA_ROCK:
+			Audio.play_at("ram_heavy", pos, -6.0, 0.7))
 	obstacles.cone_knocked.connect(func(pos: Vector3) -> void: Audio.play_at("ram_light", pos, -10.0, 1.8))
 
 

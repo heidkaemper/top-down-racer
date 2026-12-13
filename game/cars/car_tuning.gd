@@ -27,5 +27,5 @@ extends Resource
 ## top speed share in full slipstream
 @export var draft_bonus := 0.06
 ## keys: SurfaceMap.Surface
-@export var surface_speed := {0: 1.0, 1: 1.0, 2: 0.6, 3: 0.8, 4: 0.55, 5: 0.4}
-@export var surface_grip := {0: 1.0, 1: 0.95, 2: 0.6, 3: 0.85, 4: 0.5, 5: 0.55}
+@export var surface_speed := {0: 1.0, 1: 1.0, 2: 0.6, 3: 0.8, 4: 0.55, 5: 0.4, 6: 0.55}
+@export var surface_grip := {0: 1.0, 1: 0.95, 2: 0.6, 3: 0.85, 4: 0.5, 5: 0.55, 6: 0.5}

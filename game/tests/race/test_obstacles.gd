@@ -197,3 +197,80 @@ func test_cone_returns_home() -> void:
 	await wait_physics_frames(int((TrafficCone.RESET_TIME + 2.0 * TrafficCone.SHRINK + 1.5) * 60.0))
 	assert_true(cone.global_position.distance_to(r[1]) < 0.1, "back home: %f" % cone.global_position.distance_to(r[1]))
 	assert_true(not cone.knocked_over(), "upright again")
+
+
+func test_lava_rock_harmless_while_falling() -> void:
+	_setup("volcano", [300.0] as Array[float])
+	obs.active = true
+	var rocks: LavaRocks = obs.lava_rocks()
+	rocks.spawn_timer = 999.0
+	rocks.spawn(300.0, 0.0)
+	assert_eq(obs.hazards_for(0).size(), 1, "bot sees the warning")
+	await wait_physics_frames(int(LavaRocks.WARN_TIME * 60.0) - 10)
+	assert_eq(hits.size(), 0, "no hit before landing")
+	await wait_physics_frames(20)
+	assert_eq(hits.size(), 1, "hit once after landing")
+	assert_eq(hits[0][1], Obstacles.Kind.LAVA_ROCK)
+
+
+func test_lava_rock_slows_and_crumbles() -> void:
+	_setup("volcano", [300.0] as Array[float])
+	obs.active = true
+	var rocks: LavaRocks = obs.lava_rocks()
+	rocks.set_physics_process(false)
+	var car := cars[0]
+	car.linear_velocity = track.curve().tangent_at(300.0) * 12.0
+	await wait_physics_frames(2)
+	var before := car.forward_speed()
+	rocks.set_physics_process(true)
+	rocks.spawn_timer = 999.0
+	rocks.spawn(302.5, 0.0, 0.0)
+	var n := 0
+	while hits.is_empty() and n < 60:
+		await wait_physics_frames(1)
+		n += 1
+	await wait_physics_frames(2)
+	assert_eq(hits.size(), 1, "hit once")
+	assert_almost(car.forward_speed(), before * 0.5, 0.8, "half the speed: %f -> %f" % [before, car.forward_speed()])
+	await wait_physics_frames(int(LavaRocks.CRUMBLE_TIME * 60.0) + 5)
+	assert_eq(rocks.count(), 0, "crumbled and gone")
+
+
+func test_lava_rocks_spawn_ahead_capped_and_free() -> void:
+	var at: Array[float] = [200.0, 420.0, 600.0]
+	_setup("volcano", at)
+	var spawns: Array[float] = []
+	obs.lava_rocks().spawned.connect(func(s: float) -> void: spawns.append(s))
+	obs.active = true
+	var most := 0
+	for k in 60:
+		await wait_physics_frames(30)
+		most = maxi(most, obs.lava_rocks().count())
+	assert_true(spawns.size() >= 5, "spawns: %d" % spawns.size())
+	assert_true(most <= LavaRocks.MAX, "at most %d at once: %d" % [LavaRocks.MAX, most])
+	var c := track.curve()
+	for s in spawns:
+		assert_true(ObstacleSpots.is_free(track.def, c, s, track.start_s), "spawn %f in a free zone" % s)
+		var ok := false
+		for cs in at:
+			var d := fposmod(s - cs, c.length)
+			if d >= LavaRocks.AHEAD_MIN - 0.01 and d <= LavaRocks.AHEAD_MAX + 0.01:
+				ok = true
+		assert_true(ok, "spawn %f ahead of a car" % s)
+
+
+func test_lava_rock_warning_stays_above_a_slope() -> void:
+	_setup("volcano", [150.0] as Array[float])
+	obs.height_query = track.height_at_pos
+	var rocks: LavaRocks = obs.lava_rocks()
+	rocks.spawn_timer = 999.0
+	var s := 225.0  # dune flank
+	rocks.spawn(s, 0.0)
+	await wait_physics_frames(int(LavaRocks.WARN_TIME * 60.0))
+	var shadow: Node3D = obs.hazards_for(0)[0]
+	var c := track.curve()
+	for k in 8:
+		var a := k * TAU / 8.0
+		var rim := shadow.global_position + Vector3(cos(a), 0, sin(a)) * LavaRocks.RADIUS
+		assert_true(shadow.global_position.y >= track.height_at_pos(rim) + 0.02, "rim %d buried" % k)
+	assert_true(absf(track.def.slope_at(s)) > 0.1, "test spot is steep: %f" % track.def.slope_at(s))

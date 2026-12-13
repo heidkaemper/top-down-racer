@@ -1,0 +1,93 @@
+[gd_resource type="Resource" script_class="TrackDef" load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://track/track_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://track/dune.gd" id="2_dune"]
+[ext_resource type="Script" path="res://track/narrow_zone.gd" id="3_narrow"]
+[ext_resource type="Script" path="res://track/bridge.gd" id="4_bridge"]
+
+[sub_resource type="Resource" id="Dune_1"]
+script = ExtResource("2_dune")
+s_center = 92.0
+length = 50.0
+height = 2.4
+
+[sub_resource type="Resource" id="Dune_2"]
+script = ExtResource("2_dune")
+s_center = 250.0
+length = 80.0
+height = 3.5
+
+[sub_resource type="Resource" id="Dune_3"]
+script = ExtResource("2_dune")
+s_center = 440.0
+length = 50.0
+height = 2.5
+
+[sub_resource type="Resource" id="Dune_4"]
+script = ExtResource("2_dune")
+s_center = 358.0
+length = 50.0
+height = 2.4
+
+[sub_resource type="Resource" id="Dune_5"]
+script = ExtResource("2_dune")
+s_center = 514.0
+length = 50.0
+height = 2.4
+
+[sub_resource type="Resource" id="Dune_6"]
+script = ExtResource("2_dune")
+s_center = 620.0
+length = 70.0
+height = 3.0
+
+[sub_resource type="Resource" id="Narrow_1"]
+script = ExtResource("3_narrow")
+s_from = 85.0
+s_to = 99.0
+half_width = 2.8
+runoff = 0.4
+
+[sub_resource type="Resource" id="Bridge_1"]
+script = ExtResource("4_bridge")
+s_from = 85.0
+s_to = 99.0
+river_width = 6.0
+
+[sub_resource type="Resource" id="Narrow_2"]
+script = ExtResource("3_narrow")
+s_from = 351.0
+s_to = 365.0
+half_width = 2.8
+runoff = 0.4
+
+[sub_resource type="Resource" id="Bridge_2"]
+script = ExtResource("4_bridge")
+s_from = 351.0
+s_to = 365.0
+river_width = 6.0
+
+[sub_resource type="Resource" id="Narrow_3"]
+script = ExtResource("3_narrow")
+s_from = 507.0
+s_to = 521.0
+half_width = 2.8
+runoff = 0.4
+
+[sub_resource type="Resource" id="Bridge_3"]
+script = ExtResource("4_bridge")
+s_from = 507.0
+s_to = 521.0
+river_width = 6.0
+
+[resource]
+script = ExtResource("1_def")
+control_points = PackedVector2Array(-28.5, 66.5, 0, 68.4, 23.8, 61.8, 38, 71.2, 58.9, 76, 80.8, 66.5, 90.2, 47.5, 80.8, 33.2, 57, 29.4, 36.1, 26.6, 24.7, 13.3, 36.1, 0, 57, 4.8, 80.8, 4.8, 95, -9.5, 90.2, -28.5, 71.2, -38, 47.5, -33.2, 28.5, -42.8, 9.5, -33.2, -9.5, -42.8, -28.5, -36.1, -42.8, -47.5, -61.8, -42.8, -76, -28.5, -80.8, -9.5, -66.5, 3.8, -42.8, 1.9, -30.4, 13.3, -39.9, 28.5, -61.8, 28.5, -80.8, 38, -76, 55.1, -57, 64.6)
+world = "volcano"
+seed = 53
+narrows = Array[ExtResource("3_narrow")]([SubResource("Narrow_1"), SubResource("Narrow_2"), SubResource("Narrow_3")])
+dunes = Array[ExtResource("2_dune")]([SubResource("Dune_1"), SubResource("Dune_2"), SubResource("Dune_3"), SubResource("Dune_4"), SubResource("Dune_5"), SubResource("Dune_6")])
+bridges = Array[ExtResource("4_bridge")]([SubResource("Bridge_1"), SubResource("Bridge_2"), SubResource("Bridge_3")])
+display_name = "Vulkan"
+music = "volcano"
+music_final_lap = ""

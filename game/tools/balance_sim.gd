@@ -27,7 +27,7 @@ var mid_gap_sum := 0.0
 var mid_changes := 0
 var player_pace := -1.0
 var place_sum := 0
-var obstacle_hits := {"boar": 0, "tumbleweed": 0, "cone": 0}
+var obstacle_hits := {"boar": 0, "tumbleweed": 0, "cone": 0, "lava_rock": 0}
 var oil_sum := 0
 var oil_max := 0
 var had_item: Array[int] = []
@@ -72,7 +72,7 @@ func _hook() -> void:
 			rockets["fired"] += 1
 			rockets["aimed"] += 1 if t >= 0 else 0)
 	scene.obstacles.hit.connect(func(_t: int, k: int) -> void:
-		obstacle_hits["boar" if k == Obstacles.Kind.BOAR else "tumbleweed"] += 1)
+		obstacle_hits[{Obstacles.Kind.BOAR: "boar", Obstacles.Kind.LAVA_ROCK: "lava_rock"}.get(k, "tumbleweed")] += 1)
 	scene.obstacles.cone_knocked.connect(func(_p: Vector3) -> void: obstacle_hits["cone"] += 1)
 	scene.effects.damaged.connect(func(_t: int, a: float, _s: float, _f: int) -> void: src["items"] += a)
 	for i in scene.CAR_COUNT:
@@ -115,8 +115,8 @@ func _tick() -> void:
 		print("MIDFIELD seconds_on_p2_p3=%.0f place_changes_per_min=%.1f fight_share=%.2f mean_gap_ahead=%.1f" % [
 			mid_frames / 60.0, mid_changes / maxf(mid_frames / 3600.0, 0.01), float(mid_fight) / maxi(mid_frames, 1),
 			mid_gap_sum / maxi(mid_frames, 1)])
-		print("OBSTACLES boar_hits_per_min=%.1f tumbleweed_hits_per_min=%.1f cones_knocked_per_min=%.1f" % [
-			obstacle_hits["boar"] / mins, obstacle_hits["tumbleweed"] / mins, obstacle_hits["cone"] / mins])
+		print("OBSTACLES boar_hits_per_min=%.1f tumbleweed_hits_per_min=%.1f cones_knocked_per_min=%.1f lava_rock_hits_per_min=%.1f" % [
+			obstacle_hits["boar"] / mins, obstacle_hits["tumbleweed"] / mins, obstacle_hits["cone"] / mins, obstacle_hits["lava_rock"] / mins])
 		print("ITEMS oil_mean=%.1f oil_max=%d rocket_share_p2_4=%.2f turbo_share_back=%.2f" % [
 			float(oil_sum) / maxi(race_frames, 1), oil_max, float(got["chase_rocket"]) / maxi(got["chase"], 1),
 			float(got["back_turbo"]) / maxi(got["back"], 1)])

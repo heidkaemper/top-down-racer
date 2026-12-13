@@ -10,6 +10,7 @@ Almost all sounds and music are **CC0** (public domain, no attribution required)
 | `game/assets/audio/music/race_final_lap.ogg` | pure_raceway_climax_bpm175.ogg | MintoDog | https://opengameart.org/content/pure-raceway |
 | `game/assets/audio/music/forest.ogg` | cool_adventure_bpm124.ogg | MintoDog | https://opengameart.org/content/cool-adventure |
 | `game/assets/audio/music/desert.mp3` | blow_the_day_with_a_darbuka.mp3 ("Darbuka Delight") | Adiutorium | https://opengameart.org/content/darbuka-delight |
+| `game/assets/audio/music/volcano.ogg` | hard_dungeon_bpm140.ogg | MintoDog | https://opengameart.org/content/hard-dungeon |
 | `game/assets/audio/music/menu.ogg` | sunny_city_bpm120.ogg | MintoDog | https://opengameart.org/content/sunny-city |
 
 ## Sound effects

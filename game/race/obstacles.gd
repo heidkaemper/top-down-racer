@@ -1,8 +1,8 @@
 class_name Obstacles
 extends Node3D
-## world obstacles: boars, tumbleweeds, cones; never damage
+## world obstacles: boars, tumbleweeds, cones, lava rocks; never damage
 
-enum Kind { BOAR, TUMBLEWEED, CONE }
+enum Kind { BOAR, TUMBLEWEED, CONE, LAVA_ROCK }
 
 signal hit(target: int, kind: int)
 ## herd about to cross
@@ -35,6 +35,7 @@ var _sight: Array[float] = []
 var start_s := 0.0
 var _crossings: Array[BoarCrossing] = []
 var _tumbleweeds: Tumbleweeds
+var _lava_rocks: LavaRocks
 var _cones: Array[TrafficCone] = []
 var _cone_sound_cd := 0.0
 
@@ -61,6 +62,10 @@ func setup(world: String, track_curve: TrackCurve, track_def: TrackDef, line: Ra
 			_tumbleweeds.setup(self)
 		"track":
 			_build_cones(line)
+		"volcano":
+			_lava_rocks = LavaRocks.new()
+			add_child(_lava_rocks)
+			_lava_rocks.setup(self)
 
 
 func crossings() -> Array[BoarCrossing]:
@@ -74,6 +79,11 @@ func cones() -> Array[TrafficCone]:
 ## null outside the desert
 func tumbleweeds() -> Tumbleweeds:
 	return _tumbleweeds
+
+
+## null outside the volcano
+func lava_rocks() -> LavaRocks:
+	return _lava_rocks
 
 
 func car_count() -> int:
@@ -96,6 +106,8 @@ func hazards_for(car: int) -> Array[Node3D]:
 			out.append_array(bc.visible_pigs())
 	if _tumbleweeds:
 		out.append_array(_tumbleweeds.nodes_seen_by(car))
+	if _lava_rocks:
+		out.append_array(_lava_rocks.nodes_seen_by(car))
 	return out
 
 
@@ -128,6 +140,8 @@ func apply_hit(j: int, kind: int) -> void:
 			_cars[j].spin(BOAR_SPIN)
 		Kind.TUMBLEWEED:
 			_cars[j].scale_speed(Tumbleweeds.SLOW)
+		Kind.LAVA_ROCK:
+			_cars[j].scale_speed(LavaRocks.SLOW)
 	hit.emit(j, kind)
 
 

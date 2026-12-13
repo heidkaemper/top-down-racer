@@ -1,9 +1,9 @@
 class_name Cup
 extends RefCounted
-## three-race cup; all tied on top win
+## four-race cup; all tied on top win
 
 ## Session.TRACKS indices, race order
-const TRACKS := [0, 1, 2]
+const TRACKS := [0, 1, 2, 3]
 ## places 1..12
 const POINTS := [15, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
 

@@ -99,3 +99,13 @@ func test_final_lap_changes_the_tempo_in_place() -> void:
 	Audio.play_music("menu")
 	assert_almost(Audio.current_music_player().pitch_scale, 1.0, 0.001, "menu plays at normal speed")
 	Audio.stop_music()
+
+
+func test_unknown_music_falls_back_to_race() -> void:
+	Audio.play_music("no_such_piece")
+	var playing := 0
+	for p in Audio.music_players():
+		if p.playing and p.stream == Audio._streams["music_race"]:
+			playing += 1
+	assert_eq(playing, 1, "race music instead")
+	Audio.stop_music()
