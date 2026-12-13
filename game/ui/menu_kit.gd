@@ -145,7 +145,7 @@ static func pills(items: Array, on: int, subs: Array = [], px := 32) -> HBoxCont
 	return row
 
 
-## yellow and tinted when focused
+## dark bar when focused
 static func focus_box(on: bool) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
 	b.set_corner_radius_all(26)
@@ -154,9 +154,7 @@ static func focus_box(on: bool) -> StyleBoxFlat:
 	b.content_margin_top = 12
 	b.content_margin_bottom = 12
 	if on:
-		b.bg_color = Color(1.0, 0.82, 0.25, 0.22)
-		b.set_border_width_all(6)
-		b.border_color = YELLOW
+		b.bg_color = Color(INK, 0.4)
 	else:
 		b.bg_color = Color(0, 0, 0, 0)
 	return b
